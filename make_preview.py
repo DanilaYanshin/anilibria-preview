@@ -3,7 +3,7 @@
 –Ґ–µ–ї–µ–≤–Є–Ј–Њ—А —Б–Ї–∞—З–Є–≤–∞–µ—В preview.json –њ–Њ —Б—Б—Л–ї–Ї–µ –Є–Ј config.xml (use.preview -> endpoint_URL).
 
 –§–Њ—А–Љ–∞—В –њ–Њ–≤—В–Њ—А—П–µ—В —В–Њ—В, —З—В–Њ –Њ—В–і–∞—С—В –Ъ–Є–љ–Њ–њ–Њ–Є—Б–Ї –Є —З—В–Њ —А–µ–∞–ї—М–љ–Њ —А–Є—Б—Г–µ—В –≥–ї–∞–≤–љ—Л–є —Н–Ї—А–∞–љ Tizen 9:
-–Њ–і–Є–љ —А—П–і, –Ї–∞—А—В–Є–љ–Ї–Є 16:9 —А–∞–Ј–Љ–µ—А–Њ–Љ 480x270 JPEG, expires + expires_only.
+–Њ–і–Є–љ —А—П–і, –Ї–∞—А—В–Є–љ–Ї–Є 16:9 —А–∞–Ј–Љ–µ—А–Њ–Љ 640x360 JPEG, expires + expires_only.
 
     python3 make_preview.py <–њ–∞–њ–Ї–∞_–≤—Л–≤–Њ–і–∞> <–њ—Г–±–ї–Є—З–љ—Л–є_–∞–і—А–µ—Б_—Н—В–Њ–є_–њ–∞–њ–Ї–Є>
     –љ–∞–њ—А–Є–Љ–µ—А: python3 make_preview.py ./site https://user.github.io/anilibria-preview
@@ -13,7 +13,7 @@
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 HOSTS = ['https://anilibria.top', 'https://aniliberty.top']
-W, H = 480, 270
+W, H = 640, 360  # –Љ–∞–Ї—Б–Є–Љ—Г–Љ –њ–Њ –њ—А–∞–≤–Є–ї–∞–Љ Samsung; —Г RUTUBE —В–∞–Ї –ґ–µ вАФ –њ–ї–Є—В–Ї–Є –Ї—А—Г–њ–љ–µ–µ
 UA = {'Accept': 'application/json', 'User-Agent': 'AniLibriaTV-preview'}
 
 
@@ -103,7 +103,7 @@ def main(out_dir, base_url):
         src = (r.get('poster') or {}).get('src') or (r.get('poster') or {}).get('preview')
         if not src:
             continue
-        name = 'p%d.jpg' % r['id']
+        name = 'p%d-%d.jpg' % (r['id'], W)
         dst = os.path.join(img_dir, name)
         try:
             if not os.path.exists(dst):
