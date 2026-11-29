@@ -1,0 +1,48 @@
+# Каждые 30 минут собирает превью AniLibria для главного экрана Samsung TV
+# и публикует его на GitHub Pages: https://<логин>.github.io/<репозиторий>/preview.json
+name: preview
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+    - cron: '0 3 1 * *'      # раз в месяц — «пульс», чтобы GitHub не отключил расписание
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: python make_preview.py site "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub отключает расписание в репозиториях без активности 60 дней — раз в месяц делаем пустой коммит
+      - name: keepalive
+        if: github.event.schedule == '0 3 1 * *'
+        run: |
+          git config user.name "preview-bot"
+          git config user.email "preview-bot@users.noreply.github.com"
+          git commit --allow-empty -m "keepalive"
+          git push
