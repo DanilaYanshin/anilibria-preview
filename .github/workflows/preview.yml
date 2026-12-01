@@ -1,11 +1,12 @@
-# Каждые 30 минут собирает превью AniLibria для главного экрана Samsung TV
+# Собирает превью AniLibria для главного экрана Samsung TV
 # и публикует его на GitHub Pages: https://<логин>.github.io/<репозиторий>/preview.json
 name: preview
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
-    - cron: '0 3 1 * *'      # раз в месяц — «пульс», чтобы GitHub не отключил расписание
+    # Не ровно в :00/:30 — в эти минуты GitHub чаще всего задерживает и пропускает запуски
+    - cron: '13,43 * * * *'
+    - cron: '7 3 1 * *'       # раз в месяц — «пульс», чтобы GitHub не отключил расписание
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,30 +18,38 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install pillow
       - run: python make_preview.py site "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+      # У GitHub иногда сбоит хранилище артефактов («No artifacts named github-pages») —
+      # пробуем опубликовать ещё раз через минуту, а не падаем сразу
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       # GitHub отключает расписание в репозиториях без активности 60 дней — раз в месяц делаем пустой коммит
       - name: keepalive
-        if: github.event.schedule == '0 3 1 * *'
+        if: github.event.schedule == '7 3 1 * *'
         run: |
           git config user.name "preview-bot"
           git config user.email "preview-bot@users.noreply.github.com"
